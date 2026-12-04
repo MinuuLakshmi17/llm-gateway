@@ -1,0 +1,23 @@
+# Routing table: each model maps to an ordered provider chain.
+# The gateway tries the first provider and fails over to the next one on
+# error. Unknown models are rejected with HTTP 400.
+
+models:
+  gpt-4o-mini:
+    - openai
+    - anthropic
+    - ollama
+  claude-haiku:
+    - anthropic
+    - openai
+    - ollama
+  llama3:
+    - ollama
+    - openai
+  mock-echo:
+    - mock
+  mock-failover:
+    - mock-flaky
+    - mock
+  mock-dead:
+    - mock-dead
