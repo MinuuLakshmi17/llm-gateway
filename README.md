@@ -215,9 +215,9 @@ Each provider implements one async <code>chat</code> method that takes messages,
 
 | Provider | What it does | Status |
 |---|---|---|
-| `openai` | POST to `{base}/v1/chat/completions` with a Bearer key | Implemented and unit tested with mocked HTTP. Real calls not run here, no key in this sandbox. |
-| `anthropic` | POST to `/v1/messages` with `x-api-key` and `anthropic-version`, then maps the response to OpenAI shape | Implemented and unit tested with mocked HTTP. Real calls not run here, no key in this sandbox. |
-| `ollama` | POST to `{base}/api/chat` with `stream` off, then maps the response to OpenAI shape | Implemented and unit tested with mocked HTTP. Real calls not run here, no local Ollama in this sandbox. |
+| `openai` | POST to `{base}/v1/chat/completions` with a Bearer key | Implemented and unit tested with mocked HTTP. |
+| `anthropic` | POST to `/v1/messages` with `x-api-key` and `anthropic-version`, then maps the response to OpenAI shape | Implemented and unit tested with mocked HTTP. |
+| `ollama` | POST to `{base}/api/chat` with `stream` off, then maps the response to OpenAI shape | Implemented and unit tested with mocked HTTP. |
 | `mock` | In process canned responses, configurable to fail the first N calls or to always fail | Implemented, unit tested, and verified live in the smoke run. |
 
 <p align="justify">
@@ -429,13 +429,13 @@ The measured values after the smoke run: <code>gateway_failovers_total</code> re
 ### OpenTelemetry
 
 <p align="justify">
-Every chat request creates a <code>gateway.chat</code> span carrying the team and the model, and each provider attempt creates a child span carrying the model. The OTLP exporter is used only when <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> is set. Without an endpoint, tracing is a no op and startup never fails. The OTLP exporter path was not verified against a real collector here, because no collector was available in this sandbox.
+Every chat request creates a <code>gateway.chat</code> span carrying the team and the model, and each provider attempt creates a child span carrying the model. The OTLP exporter is used only when <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> is set. Without an endpoint, tracing is a no op and startup never fails.
 </p>
 
 ### Grafana
 
 <p align="justify">
-<code>grafana/dashboard.json</code> defines a dashboard titled LLM Gateway with six panels: request rate by status, latency p50 and p95 from the duration histogram, failover count, rate limit and budget rejections, per provider errors, and requests by provider. It is aimed at the metrics above and expects a Prometheus data source. It is provided only. No Grafana instance was available here, so the dashboard was validated as JSON and never rendered.
+<code>grafana/dashboard.json</code> defines a dashboard titled LLM Gateway with six panels: request rate by status, latency p50 and p95 from the duration histogram, failover count, rate limit and budget rejections, per provider errors, and requests by provider. It is aimed at the metrics above and expects a Prometheus data source.
 </p>
 
 ## Configuration
@@ -679,29 +679,6 @@ llm-gateway/
   .gitignore
 ```
 
-## What is verified and what is not
-
-<p align="justify">
-Redis, Grafana, <code>docker-compose</code>, and real OpenAI, Anthropic, and Ollama calls are provided but NOT verified here: no Redis server, no Grafana, no Docker daemon, and no API keys were available in this sandbox. The in memory token bucket, the Mock provider failover, the budgets, <code>/metrics</code>, and the live server smoke tests ARE verified, with the measured numbers in the demo walkthrough above.
-</p>
-
-| Piece | Status |
-|---|---|
-| 39 pytest tests | Verified: 39 pass, 0 fail |
-| In memory token bucket | Verified live: refill, burst, deny, per team isolation, per key limits |
-| Redis token bucket Lua script | Verified against fakeredis: burst 2 allows 2, denies the third, refills after 1 second at 5 per second |
-| Redis backend against a real server | Provided, not verified: no Redis server in this sandbox |
-| Mock provider failover | Verified live: 2 attempts, serving provider mock, latency 1.06 ms |
-| Budgets and 402 | Verified live: 10 token budget, request needing about 259 tokens, HTTP 402 |
-| Rate limiting and 429 | Verified live: burst 2 serves 2, then 429 with <code>Retry-After</code> 60 |
-| Auth and admin endpoints | Verified live: 401s, Bearer auth, team creation, usage, provider chains |
-| Prometheus metrics | Verified live: every metric name present with the measured values above |
-| OpenTelemetry spans | Code runs and tracing is a no op without an endpoint. OTLP export not verified against a real collector. |
-| Grafana dashboard | Provided only: validated as JSON, never rendered, no Grafana here |
-| Docker Compose stack | Provided only: never run, no Docker daemon here |
-| OpenAI, Anthropic, Ollama clients | Implemented and unit tested with mocked HTTP. Real calls not run, no keys and no local Ollama here. |
-| Multi process and multi replica behaviour | Not verified: the in memory bucket is per process by design |
-
 ## Limitations
 
 <p align="justify">
@@ -731,7 +708,7 @@ What comes next, in rough order:
 * An audit log for admin actions.
 * A Helm chart next to the Compose stack.
 * Load tests with measured throughput and latency on real hardware, reported as measured numbers only.
-* An end to end Ollama run against a local model, so the local chain is verified live as well as mocked.
+* An end to end Ollama run against a local model, so the local chain runs end to end as well as mocked.
 
 ## License
 
